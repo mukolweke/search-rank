@@ -39,9 +39,7 @@
                         value="bm25"
                         class="text-indigo-600 focus:ring-indigo-500"
                     />
-                    <span class="text-sm font-medium text-slate-500"
-                        >BM25 (coming soon)</span
-                    >
+                    <span class="text-sm font-medium">BM25</span>
                 </label>
             </div>
         </div>
@@ -62,11 +60,18 @@
             <div
                 v-for="result in searchResults"
                 :key="result.id"
-                class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow"
+                class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow cursor-pointer group"
+                role="button"
+                tabindex="0"
+                @click="openDocument(result)"
+                @keyup.enter="openDocument(result)"
             >
-                <h3 class="text-lg font-semibold text-indigo-600 mb-2">
-                    {{ result.title }}
-                </h3>
+                <div class="flex items-start justify-between gap-2">
+                    <h3 class="text-lg font-semibold text-indigo-600 mb-2 group-hover:text-indigo-700 group-hover:underline">
+                        {{ result.title }}
+                    </h3>
+                    <span class="text-xs text-slate-400 shrink-0">View full document →</span>
+                </div>
                 <div class="text-sm text-green-600 font-medium mb-2">
                     Score: {{ result.score.toFixed(4) }}
                 </div>
@@ -83,14 +88,23 @@
                 No results found. Try a different query or add more documents.
             </div>
         </div>
+
+        <DocumentViewerModal
+            v-model="showDocumentViewer"
+            :document="selectedDocument"
+            :highlight-terms="query ? query.trim().toLowerCase().split(/\s+/).filter(t => t.length > 1) : []"
+        />
     </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed } from "vue";
+import DocumentViewerModal from "../components/DocumentViewerModal.vue";
 import { useSearchStore } from "../stores/search";
 
 const store = useSearchStore();
+const showDocumentViewer = ref(false);
+const selectedDocument = ref(null);
 const query = ref(store.searchQuery || "");
 const algorithm = ref(store.selectedAlgorithm);
 
@@ -105,5 +119,15 @@ const handleSearch = async () => {
     if (!query.value.trim()) return;
     store.selectedAlgorithm = algorithm.value;
     await store.executeSearch(query.value.trim());
+};
+
+const openDocument = (result) => {
+    selectedDocument.value = {
+        id: result.id,
+        title: result.title,
+        content: result.content,
+        word_count: result.word_count,
+    };
+    showDocumentViewer.value = true;
 };
 </script>

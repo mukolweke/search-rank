@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Search\Bm25Search;
 use App\Services\Search\TfIdfSearch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,7 +13,8 @@ class SearchController extends Controller
     private const CACHE_TTL_MINUTES = 60;
 
     public function __construct(
-        private readonly TfIdfSearch $tfIdfSearch
+        private readonly TfIdfSearch $tfIdfSearch,
+        private readonly Bm25Search $bm25Search
     ) {}
 
     /**
@@ -30,14 +32,6 @@ class SearchController extends Controller
         $limit = $validated['limit'] ?? 10;
         $query = trim($validated['query']);
 
-        if ($algorithm === 'bm25') {
-            return response()->json([
-                'message' => 'BM25 algorithm will be implemented in Phase 2',
-                'data' => [],
-                'execution_time_ms' => 0,
-            ]);
-        }
-
         $cacheKey = $this->buildCacheKey($algorithm, $query, $limit);
 
         $cached = Cache::get($cacheKey);
@@ -45,13 +39,15 @@ class SearchController extends Controller
             return response()->json(array_merge($cached, ['cached' => true]));
         }
 
-        $results = $this->tfIdfSearch->search($query, $limit);
+        $results = $algorithm === 'bm25'
+            ? $this->bm25Search->search($query, $limit)
+            : $this->tfIdfSearch->search($query, $limit);
 
         $lastLog = \App\Models\SearchLog::latest()->first();
 
         $response = [
             'data' => $results,
-            'algorithm' => 'tfidf',
+            'algorithm' => $algorithm,
             'execution_time_ms' => $lastLog?->execution_time_ms ?? 0,
             'cached' => false,
         ];

@@ -84,6 +84,7 @@ class TfIdfSearch
                     'id' => $document->id,
                     'title' => $document->title,
                     'content' => $document->content,
+                    'word_count' => $document->word_count,
                     'score' => round($documentScores[$docId], 6),
                     'snippet' => $this->extractSnippet($document->content, $queryTerms, 150),
                 ];

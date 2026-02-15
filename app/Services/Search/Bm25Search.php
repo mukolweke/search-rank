@@ -107,6 +107,7 @@ class Bm25Search
                     'id' => $document->id,
                     'title' => $document->title,
                     'content' => $document->content,
+                    'word_count' => $document->word_count,
                     'score' => round($documentScores[$docId], 6),
                     'snippet' => $this->extractSnippet($document->content, $queryTerms, 150),
                 ];
@@ -159,7 +160,7 @@ class Bm25Search
         return Cache::remember(
             self::AVG_DOC_LENGTH_CACHE_KEY,
             self::AVG_DOC_LENGTH_TTL,
-            fn () => (float) Document::avg('word_count')
+            fn () => (float) (Document::avg('word_count') ?? 0)
         );
     }
 

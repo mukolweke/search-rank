@@ -152,7 +152,7 @@ POST   /api/documents/bulk-upload  - Upload multiple documents from file
 // Search
 POST   /api/search                 - Execute search
   Body: { query: string, algorithm: 'tfidf'|'bm25', limit: number }
-  
+
 // Statistics
 GET    /api/stats                  - Get index statistics
   Returns: { total_documents, total_terms, avg_doc_length, recent_searches }
@@ -181,7 +181,7 @@ npx tailwindcss init -p
    - File upload (single or bulk)
    - Document list with delete option
    - Document preview
-   
+
 3. **SearchInterface.vue** - Main search UI
    - Search input box
    - Algorithm selector (radio buttons: TF-IDF, BM25)
@@ -190,12 +190,12 @@ npx tailwindcss init -p
      - Relevance score
      - Content snippet with highlighted query terms
      - Execution time
-   
+
 4. **ComparisonView.vue** - Side-by-side algorithm comparison
    - Single query, both algorithms run simultaneously
    - Results displayed in two columns
    - Visual comparison of scores
-   
+
 5. **Statistics.vue** - Index stats dashboard
    - Total documents count
    - Total unique terms
@@ -283,9 +283,9 @@ private function calculateBm25(int $termId, int $documentId, float $avgDocLength
     // Get term frequency in document
     // Get document length
     // Get IDF component
-    
+
     // BM25 = IDF * ((tf * (K1 + 1)) / (tf + K1 * (1 - B + B * (doc_length / avg_doc_length))))
-    
+
     // Return score
 }
 
@@ -432,17 +432,6 @@ This will make testing more interesting and relevant.
 
 ---
 
-## Cursor-Specific Instructions
-
-When implementing:
-1. Start with backend (models, migrations, services)
-2. Test API endpoints with Postman/Thunder Client
-3. Build Vue components incrementally
-4. Use TypeScript for better type safety (optional but recommended)
-5. Implement features one at a time, test before moving on
-6. Keep services focused (Single Responsibility Principle)
-7. Use Laravel's built-in features (Eloquent, validation, etc.)
-
 ## Key Interview Talking Points
 
 After completing this project, you can discuss:
@@ -454,11 +443,3 @@ After completing this project, you can discuss:
 - **API design**: RESTful principles and pagination
 
 ---
-
-## Getting Started with Cursor
-
-Copy this entire prompt and paste it into Cursor, then say:
-
-"Start by creating the Laravel project structure, database migrations, and Document model with the relationships described above. Generate the complete migration files first."
-
-Then proceed step-by-step through each phase!

@@ -86,8 +86,10 @@ php artisan serve
 - **IDF** = log(total docs / docs containing term)
 - **Score** = TF × IDF
 
-### BM25 (Phase 2)
-- Will be implemented in the next phase with tunable k1 and b parameters.
+### BM25 (Implemented)
+- **IDF** = log((N - df + 0.5) / (df + 0.5) + 1)
+- **Score** = IDF × (tf × (k1 + 1)) / (tf + k1 × length_norm)
+- Parameters: k1 = 1.5, b = 0.75
 
 ## Project Structure
 
@@ -106,10 +108,16 @@ resources/js/
 └── router/
 ```
 
-## Week 1 Checklist ✅
+## Documentation
+
+- **[TESTCASES.md](TESTCASES.md)** – Use cases, performance benchmarks (BM25 vs TF-IDF), test queries, and interview talking points.
+
+## Completed Features ✅
 
 - [x] Laravel setup + database
 - [x] Document processing service
-- [x] TF-IDF search implementation
-- [x] Basic API endpoints
-- [x] Vue 3 setup with basic search UI
+- [x] TF-IDF & BM25 search implementation
+- [x] Search result caching
+- [x] Duplicate document validation
+- [x] Document viewing (click to view full content)
+- [x] Bulk upload with feedback

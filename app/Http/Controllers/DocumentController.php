@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\DuplicateDocumentException;
 use App\Models\Document;
 use App\Services\DocumentProcessor;
 use Illuminate\Http\JsonResponse;
@@ -35,10 +36,16 @@ class DocumentController extends Controller
             'content' => 'required|string',
         ]);
 
-        $document = $this->documentProcessor->processDocument(
-            $validated['title'],
-            $validated['content']
-        );
+        try {
+            $document = $this->documentProcessor->processDocument(
+                $validated['title'],
+                $validated['content']
+            );
+        } catch (DuplicateDocumentException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 422);
+        }
 
         return response()->json([
             'data' => $document,
@@ -126,6 +133,8 @@ class DocumentController extends Controller
 
             try {
                 $created[] = $this->documentProcessor->processDocument($title, $docContent);
+            } catch (DuplicateDocumentException $e) {
+                $errors[] = "Skipped '{$title}': duplicate content";
             } catch (\Exception $e) {
                 $errors[] = "Failed '{$title}': ".$e->getMessage();
             }

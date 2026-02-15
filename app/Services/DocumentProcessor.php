@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\DuplicateDocumentException;
 use App\Models\Document;
 use App\Models\Term;
 use App\Models\TermFrequency;
@@ -27,9 +28,15 @@ class DocumentProcessor
 
     /**
      * Process a document: create record, tokenize, and update inverted index.
+     *
+     * @throws DuplicateDocumentException When a document with identical content already exists
      */
     public function processDocument(string $title, string $content): Document
     {
+        if ($this->isDuplicate($content)) {
+            throw new DuplicateDocumentException('A document with identical content already exists.');
+        }
+
         $terms = $this->tokenize($content);
         $wordCount = count($terms);
 
@@ -119,10 +126,19 @@ class DocumentProcessor
     }
 
     /**
+     * Check if a document with identical content already exists.
+     */
+    public function isDuplicate(string $content): bool
+    {
+        return Document::where('content', $content)->exists();
+    }
+
+    /**
      * Invalidate search cache when documents change.
      */
     private function invalidateSearchCache(): void
     {
         Cache::increment('search_cache_version');
+        Cache::forget('search:bm25:avg_doc_length');
     }
 }
