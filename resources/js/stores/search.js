@@ -12,6 +12,7 @@ export const useSearchStore = defineStore('search', {
         executionTimeMs: 0,
         cached: false,
         error: null,
+        comparisonResults: null,
     }),
 
     actions: {
@@ -27,10 +28,11 @@ export const useSearchStore = defineStore('search', {
             }
         },
 
-        async fetchDocuments() {
+        async fetchDocuments(searchTitle = '') {
             this.error = null;
             try {
-                const { data } = await axios.get('/api/documents');
+                const params = searchTitle ? { search: searchTitle.trim() } : {};
+                const { data } = await axios.get('/api/documents', { params });
                 this.documents = data.data || [];
                 return this.documents;
             } catch (err) {
@@ -71,6 +73,37 @@ export const useSearchStore = defineStore('search', {
                 throw err;
             } finally {
                 this.isSearching = false;
+            }
+        },
+
+        async executeCompare(query, limit = 10) {
+            this.searchQuery = query;
+            this.isSearching = true;
+            this.error = null;
+            try {
+                const { data } = await axios.post('/api/search/compare', {
+                    query,
+                    limit,
+                });
+                this.comparisonResults = data;
+                return this.comparisonResults;
+            } catch (err) {
+                this.error = err.response?.data?.message || 'Comparison failed';
+                this.comparisonResults = null;
+                throw err;
+            } finally {
+                this.isSearching = false;
+            }
+        },
+
+        async clearSearchCache() {
+            this.error = null;
+            try {
+                await axios.post('/api/search/clear-cache');
+                return true;
+            } catch (err) {
+                this.error = err.response?.data?.message || 'Failed to clear cache';
+                throw err;
             }
         },
 

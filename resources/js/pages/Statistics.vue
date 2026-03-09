@@ -34,6 +34,37 @@
             </div>
         </div>
 
+        <!-- Performance by Algorithm -->
+        <div v-if="stats?.performance_by_algorithm && Object.keys(stats.performance_by_algorithm).length" class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-lg font-semibold text-slate-700 mb-4">Performance by Algorithm</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="p-4 rounded-lg border-2 border-slate-200">
+                    <h3 class="text-sm font-medium text-slate-500 uppercase">TF-IDF (Custom)</h3>
+                    <p class="text-2xl font-bold text-violet-600 mt-1">
+                        {{ formatAvgTime(stats.performance_by_algorithm.tfidf) }}
+                    </p>
+                    <p class="text-xs text-slate-400 mt-1">{{ stats.performance_by_algorithm.tfidf?.search_count || 0 }} searches</p>
+                </div>
+                <div class="p-4 rounded-lg border-2 border-slate-200">
+                    <h3 class="text-sm font-medium text-slate-500 uppercase">BM25 (Custom)</h3>
+                    <p class="text-2xl font-bold text-blue-600 mt-1">
+                        {{ formatAvgTime(stats.performance_by_algorithm.bm25) }}
+                    </p>
+                    <p class="text-xs text-slate-400 mt-1">{{ stats.performance_by_algorithm.bm25?.search_count || 0 }} searches</p>
+                </div>
+                <div class="p-4 rounded-lg border-2 border-indigo-300 bg-indigo-50/50">
+                    <h3 class="text-sm font-medium text-slate-500 uppercase">Meilisearch (Production)</h3>
+                    <p class="text-2xl font-bold text-emerald-600 mt-1">
+                        {{ formatAvgTime(stats.performance_by_algorithm.meilisearch) }}
+                    </p>
+                    <p class="text-xs text-slate-400 mt-1">{{ stats.performance_by_algorithm.meilisearch?.search_count || 0 }} searches</p>
+                    <p v-if="stats.meilisearch_stats" class="text-xs text-slate-500 mt-2">
+                        Index: {{ stats.meilisearch_stats?.numberOfDocuments ?? '—' }} docs
+                    </p>
+                </div>
+            </div>
+        </div>
+
         <div
             v-if="stats?.recent_searches?.length"
             class="bg-white rounded-lg shadow-md overflow-hidden"
@@ -99,6 +130,12 @@ import { useSearchStore } from "../stores/search";
 const store = useSearchStore();
 const stats = computed(() => store.stats);
 const error = computed(() => store.error);
+
+function formatAvgTime(algo) {
+    if (!algo?.avg_time_ms) return '— ms';
+    const n = Number(algo.avg_time_ms);
+    return (Math.round(n * 100) / 100).toFixed(2) + ' ms';
+}
 
 onMounted(() => store.fetchStats());
 </script>

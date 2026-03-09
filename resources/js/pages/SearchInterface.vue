@@ -22,15 +22,16 @@
                 </button>
             </div>
 
-            <div class="mt-4 flex gap-6">
+            <div class="mt-4 flex flex-wrap gap-6">
                 <label class="flex items-center gap-2 cursor-pointer">
                     <input
                         v-model="algorithm"
                         type="radio"
                         value="tfidf"
                         class="text-indigo-600 focus:ring-indigo-500"
+                        :disabled="compareMode"
                     />
-                    <span class="text-sm font-medium">TF-IDF</span>
+                    <span class="text-sm font-medium">TF-IDF (Custom)</span>
                 </label>
                 <label class="flex items-center gap-2 cursor-pointer">
                     <input
@@ -38,8 +39,30 @@
                         type="radio"
                         value="bm25"
                         class="text-indigo-600 focus:ring-indigo-500"
+                        :disabled="compareMode"
                     />
-                    <span class="text-sm font-medium">BM25</span>
+                    <span class="text-sm font-medium">BM25 (Custom)</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input
+                        v-model="algorithm"
+                        type="radio"
+                        value="meilisearch"
+                        class="text-indigo-600 focus:ring-indigo-500"
+                        :disabled="compareMode"
+                    />
+                    <span class="text-sm font-medium">Meilisearch</span>
+                    <span class="text-xs px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">Fast</span>
+                </label>
+            </div>
+            <div class="mt-3">
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input
+                        v-model="compareMode"
+                        type="checkbox"
+                        class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    <span class="text-sm font-medium">Compare all algorithms side-by-side</span>
                 </label>
             </div>
         </div>
@@ -51,12 +74,28 @@
             {{ error }}
         </div>
 
-        <div v-if="executionTimeMs > 0" class="text-sm text-slate-500">
-            Search completed in {{ executionTimeMs.toFixed(2) }}ms
-            <span v-if="cached" class="ml-2 text-amber-600">(cached)</span>
+        <div v-if="!compareMode && executionTimeMs > 0" class="flex items-center gap-3 flex-wrap">
+            <span class="text-sm text-slate-500">
+                Search completed in {{ executionTimeMs.toFixed(2) }}ms
+                <span v-if="cached" class="ml-1 text-amber-600">(cached)</span>
+            </span>
+            <button
+                @click="clearCache"
+                :disabled="isClearingCache"
+                class="text-sm px-3 py-1.5 text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-50"
+                title="Clear search cache to get fresh results"
+            >
+                {{ isClearingCache ? "Clearing..." : "Clear cache" }}
+            </button>
         </div>
 
-        <div class="space-y-4">
+        <ComparisonView
+            v-if="compareMode && store.comparisonResults"
+            :results="store.comparisonResults"
+            :query="query"
+        />
+
+        <div v-if="!compareMode" class="space-y-4">
             <div
                 v-for="result in searchResults"
                 :key="result.id"
@@ -82,7 +121,7 @@
             </div>
 
             <div
-                v-if="!isSearching && searchResults.length === 0 && hasSearched"
+                v-if="!compareMode && !isSearching && searchResults.length === 0 && hasSearched"
                 class="text-center py-12 text-slate-500"
             >
                 No results found. Try a different query or add more documents.
@@ -98,8 +137,9 @@
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, watch } from "vue";
 import DocumentViewerModal from "../components/DocumentViewerModal.vue";
+import ComparisonView from "../components/ComparisonView.vue";
 import { useSearchStore } from "../stores/search";
 
 const store = useSearchStore();
@@ -107,6 +147,8 @@ const showDocumentViewer = ref(false);
 const selectedDocument = ref(null);
 const query = ref(store.searchQuery || "");
 const algorithm = ref(store.selectedAlgorithm);
+const compareMode = ref(false);
+const isClearingCache = ref(false);
 
 const searchResults = computed(() => store.searchResults);
 const isSearching = computed(() => store.isSearching);
@@ -115,10 +157,33 @@ const executionTimeMs = computed(() => store.executionTimeMs);
 const cached = computed(() => store.cached);
 const hasSearched = computed(() => store.searchQuery !== "");
 
+watch(compareMode, () => {
+    if (compareMode.value) {
+        store.comparisonResults = null;
+    }
+});
+
 const handleSearch = async () => {
     if (!query.value.trim()) return;
     store.selectedAlgorithm = algorithm.value;
-    await store.executeSearch(query.value.trim());
+    store.comparisonResults = null;
+    if (compareMode.value) {
+        await store.executeCompare(query.value.trim());
+    } else {
+        await store.executeSearch(query.value.trim());
+    }
+};
+
+const clearCache = async () => {
+    isClearingCache.value = true;
+    try {
+        await store.clearSearchCache();
+        if (query.value.trim()) {
+            await handleSearch();
+        }
+    } finally {
+        isClearingCache.value = false;
+    }
 };
 
 const openDocument = (result) => {

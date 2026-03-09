@@ -5,21 +5,30 @@ namespace App\Http\Controllers;
 use App\Exceptions\DuplicateDocumentException;
 use App\Models\Document;
 use App\Services\DocumentProcessor;
+use App\Services\Search\MeilisearchSearch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class DocumentController extends Controller
 {
     public function __construct(
-        private readonly DocumentProcessor $documentProcessor
+        private readonly DocumentProcessor $documentProcessor,
+        private readonly MeilisearchSearch $meilisearchSearch
     ) {}
 
     /**
-     * List all documents.
+     * List all documents. Optionally filter by title.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $documents = Document::orderBy('created_at', 'desc')->get();
+        $query = Document::query()->orderBy('created_at', 'desc');
+
+        $search = $request->input('search');
+        if (is_string($search) && trim($search) !== '') {
+            $query->where('title', 'like', '%'.trim($search).'%');
+        }
+
+        $documents = $query->get();
 
         return response()->json([
             'data' => $documents,
@@ -145,5 +154,27 @@ class DocumentController extends Controller
             'message' => count($created).' document(s) created',
             'errors' => $errors,
         ], 201);
+    }
+
+    /**
+     * Sync all documents to Meilisearch index.
+     */
+    public function syncToMeilisearch(): JsonResponse
+    {
+        if (! $this->meilisearchSearch->isAvailable()) {
+            return response()->json([
+                'message' => 'Meilisearch is not available. Ensure it is running at '.config('scout.meilisearch.host'),
+                'success' => false,
+            ], 503);
+        }
+
+        $documents = Document::all();
+        $success = $this->meilisearchSearch->indexDocuments($documents);
+
+        return response()->json([
+            'message' => $success ? 'All documents synced to Meilisearch' : 'Sync failed',
+            'count' => $documents->count(),
+            'success' => $success,
+        ]);
     }
 }

@@ -98,9 +98,28 @@
         </div>
 
         <div class="bg-white rounded-lg shadow-md overflow-hidden">
-            <h2 class="text-lg font-semibold p-4 border-b">
-                Documents ({{ documents.length }})
-            </h2>
+            <div class="p-4 border-b flex flex-col sm:flex-row sm:items-center gap-4">
+                <h2 class="text-lg font-semibold shrink-0">
+                    Documents ({{ documents.length }})
+                </h2>
+                <div class="flex-1 min-w-0">
+                    <input
+                        v-model="titleSearch"
+                        type="text"
+                        placeholder="Search documents by title..."
+                        class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm"
+                        @input="debouncedSearch"
+                        @keyup.enter="searchDocuments"
+                    />
+                </div>
+                <button
+                    v-if="titleSearch.trim()"
+                    @click="clearSearch"
+                    class="px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors"
+                >
+                    Clear
+                </button>
+            </div>
             <ul class="divide-y divide-slate-200">
                 <li
                     v-for="doc in documents"
@@ -138,7 +157,7 @@
                 v-if="documents.length === 0"
                 class="p-8 text-center text-slate-500"
             >
-                No documents yet. Add one above or use bulk upload.
+                {{ titleSearch.trim() ? 'No documents match your search.' : 'No documents yet. Add one above or use bulk upload.' }}
             </div>
         </div>
 
@@ -161,9 +180,25 @@ const isAdding = ref(false);
 const isBulkUploading = ref(false);
 const selectedFile = ref(null);
 const fileInput = ref(null);
+const titleSearch = ref("");
+let searchTimeout = null;
 
 const documents = computed(() => store.documents);
 const error = computed(() => store.error);
+
+const debouncedSearch = () => {
+    if (searchTimeout) clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(searchDocuments, 300);
+};
+
+const searchDocuments = () => {
+    store.fetchDocuments(titleSearch.value);
+};
+
+const clearSearch = () => {
+    titleSearch.value = "";
+    store.fetchDocuments();
+};
 
 onMounted(() => store.fetchDocuments());
 
@@ -177,6 +212,7 @@ const addDocument = async () => {
         });
         newTitle.value = "";
         newContent.value = "";
+        searchDocuments();
     } finally {
         isAdding.value = false;
     }
@@ -206,6 +242,7 @@ const handleBulkUpload = async () => {
         selectedFile.value = null;
         if (fileInput.value) fileInput.value.value = "";
         bulkUploadFeedback.value = result;
+        searchDocuments();
     } catch (_) {
         // Error handled by store
     } finally {

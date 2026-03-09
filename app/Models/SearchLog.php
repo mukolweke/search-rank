@@ -6,6 +6,18 @@ use Illuminate\Database\Eloquent\Model;
 
 class SearchLog extends Model
 {
+
+    /**
+     * The algorithms that can be used for searching.
+     *
+     * @var string
+     */
+    const BM25_ALGO = 'bm25';
+
+    const TFIDF_ALGO = 'tfidf';
+
+    const MEILISEARCH_ALGO = 'meilisearch';
+
     /**
      * Indicates if the model should be timestamped.
      */

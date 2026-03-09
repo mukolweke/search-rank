@@ -16,6 +16,22 @@ Use cases, benchmark data, and interview talking points for the SearchRank proje
 | **Document viewing** | Click search result or doc list to view full content | ✅ |
 | **Statistics dashboard** | Total docs, terms, avg length, recent searches | ✅ |
 | **Duplicate validation** | Prevents adding documents with identical content | ✅ |
+| **Meilisearch search** | Third algorithm – production search engine | ✅ |
+| **Algorithm comparison** | Side-by-side TF-IDF vs BM25 vs Meilisearch | ✅ |
+| **Clear search cache** | Invalidate cached results | ✅ |
+| **Document title search** | Filter documents by title on Documents tab | ✅ |
+
+---
+
+## What This Demonstrates
+
+> *"I implemented both TF-IDF and BM25 from scratch, then integrated Meilisearch for comparison. Surprisingly, my custom BM25 implementation was competitive with Meilisearch on my 75-document dataset, averaging 38.56ms vs 44.69ms. This taught me that production tools don't always guarantee better performance – it depends on:*
+>
+> - ***Dataset size:*** *My dataset was small enough for optimized PHP/MySQL*
+> - ***Network overhead:*** *HTTP calls added 5–15ms latency even locally*
+> - ***Use case:*** *Simple queries favored my in-process implementation*
+>
+> *However, Meilisearch showed its strength on complex multi-word queries, and I understand it would dramatically outperform at scale (10,000+ documents). This experience taught me to benchmark before assuming and choose tools based on actual requirements, not hype."*
 
 ---
 
@@ -80,6 +96,8 @@ Use cases, benchmark data, and interview talking points for the SearchRank proje
 
 > *"This showed that performance isn’t only about Big-O complexity; caching, indexing, and query design matter a lot in practice."*
 
+> *"I integrated Meilisearch as a third option and discovered my custom BM25 was competitive at this scale (75 docs) – benchmark before assuming production tools always win. Choose tools based on actual requirements, not hype."*
+
 ---
 
 ## Index Statistics (Example)
@@ -95,7 +113,7 @@ Use cases, benchmark data, and interview talking points for the SearchRank proje
 
 ## Future Test Ideas
 
-- [ ] Side-by-side comparison view (same query, both algorithms)
+- [x] Side-by-side comparison view (same query, all three algorithms)
 - [ ] Performance badge in search results (e.g. “⚡ BM25 – optimized”)
 - [ ] Export benchmark data (JSON/CSV)
 - [ ] Charts for algorithm usage and execution times
